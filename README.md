@@ -16,7 +16,7 @@ python build_db.py   # optional, ingres.db is included
 python app.py
 ```
 
-Open `http://127.0.0.1:5000`. Set `GEMINI_API_KEY` in the environment or paste your key in the top bar.
+Open `http://127.0.0.1:5000`. Gemini key already set for now.
 
 ## Test
 
