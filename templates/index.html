@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>INGRES Groundwater Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #F2F5F6;
+      --surface: #FFFFFF;
+      --ink: #132226;
+      --water: #0E5A6D;
+      --water-hover: #0A4655;
+      --muted: #52676E;
+      --rule: #D5E0E3;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.55;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--water);
+      outline-offset: 2px;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--rule);
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    input, select, button {
+      font: inherit;
+      color: inherit;
+    }
+
+    .field {
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 7px 11px;
+      background: var(--surface);
+      font-size: 0.9rem;
+    }
+
+    .field:focus {
+      border-color: var(--water);
+      outline: none;
+    }
+
+    .btn {
+      border: 1px solid var(--water);
+      background: var(--water);
+      color: #FFFFFF;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--water-hover);
+      border-color: var(--water-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .workbench {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr);
+      min-height: 0;
+      height: calc(100dvh - 69px);
+    }
+
+    .chat-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--rule);
+    }
+
+    .chat-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+    }
+
+    .empty-state {
+      max-width: 58ch;
+      padding: 12px 0 20px;
+    }
+
+    .empty-state h2 {
+      margin: 0 0 6px;
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+
+    .empty-state p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .starter-list {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .starter-btn {
+      text-align: left;
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .starter-btn:hover {
+      border-color: var(--water);
+      color: var(--water);
+    }
+
+    .turn {
+      max-width: 68ch;
+      padding: 14px 0;
+      border-top: 1px solid var(--rule);
+    }
+
+    .turn:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .turn-role {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .turn-user .turn-role {
+      color: var(--water);
+    }
+
+    .turn-body {
+      font-size: 0.95rem;
+      overflow-wrap: anywhere;
+    }
+
+    .turn-body p { margin: 0 0 8px; }
+    .turn-body p:last-child { margin-bottom: 0; }
+    .turn-body ul { margin: 6px 0; padding-left: 20px; }
+    .turn-body li { margin: 3px 0; }
+    .turn-body code {
+      background: var(--paper);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.88em;
+    }
+
+    .turn-meta {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .turn-error .turn-body {
+      color: #991B1B;
+    }
+
+    .composer {
+      border-top: 1px solid var(--rule);
+      padding: 14px 24px;
+      background: var(--paper);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .composer input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .ledger-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 20px 24px;
+      overflow-y: auto;
+      background: var(--paper);
+    }
+
+    .ledger-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ledger-header h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .state-select {
+      min-width: 210px;
+      max-width: 100%;
+    }
+
+    .snapshot {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .snapshot-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .metric-big {
+      font-size: 1.75rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .metric-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .badge-safe { color: #166534; background: #ECFDF5; }
+    .badge-semi { color: #9A6700; background: #FEFCE8; }
+    .badge-critical { color: #C2410C; background: #FFF7ED; }
+    .badge-over { color: #991B1B; background: #FEF2F2; }
+    .badge-none { color: #52676E; background: #F2F5F6; }
+
+    .chart-box {
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .chart-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .ledger-table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--rule);
+      white-space: nowrap;
+    }
+
+    th {
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--paper);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; }
+
+    @media (max-width: 880px) {
+      .workbench {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .chat-pane {
+        border-right: none;
+        border-bottom: 1px solid var(--rule);
+        min-height: 55dvh;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { scroll-behavior: auto !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>INGRES Groundwater Assistant</h1>
+      <p>State and union territory assessment, 2012 to 2024</p>
+    </div>
+  </header>
+
+  <main class="workbench">
+    <section class="chat-pane" aria-label="Analyst conversation">
+      <div class="chat-scroll" id="chatScroll">
+        <div class="empty-state" id="emptyState">
+          <h2>Ask about state groundwater extraction</h2>
+          <p>Answers are grounded strictly in the INGRES SQLite ledger across 37 states and union territories.</p>
+          <div class="starter-list">
+            <button type="button" class="starter-btn" data-q="Compare Punjab and Haryana groundwater extraction in 2024">Compare Punjab and Haryana groundwater extraction in 2024</button>
+            <button type="button" class="starter-btn" data-q="Which states are Over-Exploited or Semi-Critical in 2024?">Which states are Over-Exploited or Semi-Critical in 2024?</button>
+            <button type="button" class="starter-btn" data-q="How did Rajasthan extraction percentage change from 2019 to 2024?">How did Rajasthan extraction percentage change from 2019 to 2024?</button>
+          </div>
+        </div>
+      </div>
+
+      <form class="composer" id="askForm">
+        <input class="field" type="text" id="questionInput" placeholder="Ask about a state, year, or comparison..." aria-label="Question">
+        <button class="btn" type="submit" id="askBtn">Ask</button>
+      </form>
+    </section>
+
+    <aside class="ledger-pane" aria-label="State ledger and trend">
+      <div class="ledger-header">
+        <h2>State ledger</h2>
+        <select class="field state-select" id="stateSelect" aria-label="Select state"></select>
+      </div>
+
+      <div class="snapshot">
+        <div class="snapshot-top">
+          <div>
+            <div class="metric-big" id="latestPct">--</div>
+            <div class="metric-sub" id="latestMeta">Select a state to inspect</div>
+          </div>
+          <span class="badge badge-none" id="latestBadge">--</span>
+        </div>
+        <div class="chart-box" id="chartBox"></div>
+      </div>
+
+      <div class="ledger-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th class="num">Extraction %</th>
+              <th class="num">Resource (ham)</th>
+              <th>Category</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const chatScroll = document.getElementById('chatScroll');
+    const emptyState = document.getElementById('emptyState');
+    const questionInput = document.getElementById('questionInput');
+    const askBtn = document.getElementById('askBtn');
+    const stateSelect = document.getElementById('stateSelect');
+    const latestPct = document.getElementById('latestPct');
+    const latestMeta = document.getElementById('latestMeta');
+    const latestBadge = document.getElementById('latestBadge');
+    const chartBox = document.getElementById('chartBox');
+    const ledgerBody = document.getElementById('ledgerBody');
+
+    const escapeHtml = (s) => s
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+    const formatInline = (s) => escapeHtml(s)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+    const renderMarkdown = (text) => {
+      const lines = String(text).split(/\r?\n/);
+      let out = '';
+      let inList = false;
+      for (const line of lines) {
+        const bullet = line.match(/^\s*[-*]\s+(.*)$/);
+        if (bullet) {
+          if (!inList) { out += '<ul>'; inList = true; }
+          out += `<li>${formatInline(bullet[1])}</li>`;
+        } else {
+          if (inList) { out += '</ul>'; inList = false; }
+          if (line.trim()) out += `<p>${formatInline(line)}</p>`;
+        }
+      }
+      if (inList) out += '</ul>';
+      return out || '<p></p>';
+    };
+
+    const badgeClass = (cat) => {
+      if (cat === 'Over-Exploited') return 'badge badge-over';
+      if (cat === 'Critical') return 'badge badge-critical';
+      if (cat === 'Semi-Critical') return 'badge badge-semi';
+      if (cat === 'Safe') return 'badge badge-safe';
+      return 'badge badge-none';
+    };
+
+    const fmtNum = (n, digits = 1) =>
+      n === null || n === undefined || Number.isNaN(Number(n))
+        ? '—'
+        : Number(n).toLocaleString('en-IN', { maximumFractionDigits: digits });
+
+    const appendTurn = (role, bodyText, { isError = false, meta = '' } = {}) => {
+      if (emptyState) emptyState.hidden = true;
+      const el = document.createElement('article');
+      el.className = `turn ${role === 'You' ? 'turn-user' : 'turn-analyst'}${isError ? ' turn-error' : ''}`;
+      el.innerHTML =
+        `<div class="turn-role">${escapeHtml(role)}</div>` +
+        `<div class="turn-body">${role === 'You' ? `<p>${escapeHtml(bodyText)}</p>` : renderMarkdown(bodyText)}</div>` +
+        (meta ? `<div class="turn-meta">${escapeHtml(meta)}</div>` : '');
+      chatScroll.appendChild(el);
+      chatScroll.scrollTop = chatScroll.scrollHeight;
+      return el;
+    };
+
+    const renderChart = (rows) => {
+      const pts = rows.filter((r) => r.Extraction_Percentage !== null && r.Extraction_Percentage !== undefined);
+      if (!pts.length) {
+        chartBox.innerHTML = '<p class="metric-sub">No numeric extraction series recorded.</p>';
+        return;
+      }
+
+      const w = 420, h = 165, padL = 36, padR = 14, padT = 14, padB = 24;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const maxVal = Math.max(115, ...pts.map((p) => Number(p.Extraction_Percentage)));
+      const xFor = (i) => pts.length === 1 ? padL + plotW / 2 : padL + (i / (pts.length - 1)) * plotW;
+      const yFor = (v) => padT + plotH - (Math.max(0, Number(v)) / maxVal) * plotH;
+
+      const thresholds = [
+        { val: 100, label: '100%', color: '#991B1B' },
+        { val: 70, label: '70%', color: '#9A6700' },
+      ];
+      const guides = thresholds.map((t) => {
+        const y = yFor(t.val).toFixed(1);
+        return `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="${t.color}" stroke-opacity="0.45" stroke-dasharray="3 3"/>` +
+               `<text x="${padL - 5}" y="${Number(y) + 3}" text-anchor="end" font-size="10" fill="${t.color}">${t.label}</text>`;
+      }).join('');
+
+      const poly = pts.map((p, i) => `${xFor(i).toFixed(1)},${yFor(p.Extraction_Percentage).toFixed(1)}`).join(' ');
+      const area = `${xFor(0).toFixed(1)},${(padT + plotH).toFixed(1)} ${poly} ${xFor(pts.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)}`;
+      const dots = pts.map((p, i) => {
+        const cx = xFor(i).toFixed(1);
+        const cy = yFor(p.Extraction_Percentage).toFixed(1);
+        return `<circle cx="${cx}" cy="${cy}" r="3.5" fill="#0E5A6D"><title>${p.Year}: ${fmtNum(p.Extraction_Percentage)}% (${p.Category})</title></circle>` +
+               `<text x="${cx}" y="${h - 6}" text-anchor="middle" font-size="10" fill="#52676E">${p.Year}</text>`;
+      }).join('');
+
+      chartBox.innerHTML =
+        `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Groundwater extraction percentage by year">` +
+        `<line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#D5E0E3"/>` +
+        guides +
+        `<polygon points="${area}" fill="#0E5A6D" fill-opacity="0.09"/>` +
+        `<polyline fill="none" stroke="#0E5A6D" stroke-width="2" points="${poly}"/>` +
+        dots +
+        `</svg>`;
+    };
+
+    const loadState = async (state) => {
+      const res = await fetch(`/api/data?state=${encodeURIComponent(state)}`);
+      const data = await res.json();
+      const rows = data.rows || [];
+      renderChart(rows);
+
+      const desc = [...rows].reverse();
+      const latest = desc[0];
+      if (latest) {
+        latestPct.textContent = latest.Extraction_Percentage === null ? 'No data' : `${fmtNum(latest.Extraction_Percentage)}%`;
+        latestMeta.textContent = `${latest.State} in ${latest.Year}, extractable ${fmtNum(latest.Extractable_Resource_ham, 0)} ham`;
+        latestBadge.className = badgeClass(latest.Category);
+        latestBadge.textContent = latest.Category;
+      }
+
+      ledgerBody.innerHTML = desc.map((r) =>
+        `<tr>` +
+        `<td>${r.Year}</td>` +
+        `<td class="num">${r.Extraction_Percentage === null ? '—' : `${fmtNum(r.Extraction_Percentage)}%`}</td>` +
+        `<td class="num">${fmtNum(r.Extractable_Resource_ham, 0)}</td>` +
+        `<td><span class="${badgeClass(r.Category)}">${escapeHtml(r.Category)}</span></td>` +
+        `</tr>`
+      ).join('');
+    };
+
+    const init = async () => {
+      const res = await fetch('/api/data');
+      const data = await res.json();
+      const states = data.states || [];
+      stateSelect.innerHTML = states.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      const initial = states.includes('PUNJAB') ? 'PUNJAB' : (states[0] || '');
+      if (initial) {
+        stateSelect.value = initial;
+        await loadState(initial);
+      }
+    };
+
+    stateSelect.addEventListener('change', () => loadState(stateSelect.value));
+
+    const submitQuestion = async (query) => {
+      if (!query) return;
+      appendTurn('You', query);
+      questionInput.value = '';
+      askBtn.disabled = true;
+      const pending = appendTurn('Analyst', 'Querying INGRES records...');
+
+      try {
+        const res = await fetch('/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query }),
+        });
+        const data = await res.json();
+        pending.remove();
+
+        if (!res.ok) {
+          appendTurn('Analyst', data.response || `Request failed (${res.status}).`, { isError: true });
+          return;
+        }
+
+        const matched = data.matched_states || [];
+        const years = data.matched_years || [];
+        const scope = [
+          matched.length ? matched.join(', ') : 'All states',
+          years.length ? years.join(', ') : 'all years',
+          `${data.rows_used ?? 0} rows`,
+        ].join(', ');
+        appendTurn('Analyst', data.response, { meta: `Scope: ${scope}` });
+
+        if (matched.length && [...stateSelect.options].some((o) => o.value === matched[0])) {
+          stateSelect.value = matched[0];
+          loadState(matched[0]);
+        }
+      } catch (err) {
+        pending.remove();
+        appendTurn('Analyst', `Connection failed: ${err.message}`, { isError: true });
+      } finally {
+        askBtn.disabled = false;
+        questionInput.focus();
+      }
+    };
+
+    document.getElementById('askForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitQuestion(questionInput.value.trim());
+    });
+
+    document.querySelectorAll('.starter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => submitQuestion(btn.dataset.q));
+    });
+
+    init().catch((err) => {
+      latestMeta.textContent = `Could not load ledger: ${err.message}`;
+    });
+  </script>
+</body>
+</html>
